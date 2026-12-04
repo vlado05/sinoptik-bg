@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sinoptik BG",
+        "description": "Add a location from Sinoptik.bg.",
+        "data": {
+          "location": "Sinoptik city URL or slug",
+          "name": "Name (optional)",
+          "scan_interval": "Update interval (minutes)"
+        }
+      }
+    },
+    "error": {
+      "invalid_location": "Enter a valid Sinoptik.bg city URL or slug."
+    },
+    "abort": {
+      "already_configured": "This location is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sinoptik BG options",
+        "data": {
+          "scan_interval": "Update interval (minutes)"
+        }
+      }
+    }
+  }
+}
