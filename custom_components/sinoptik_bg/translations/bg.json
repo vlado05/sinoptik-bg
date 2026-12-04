@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sinoptik BG",
+        "description": "Добавяне на населено място от Sinoptik.bg.",
+        "data": {
+          "location": "Адрес или идентификатор на град в Sinoptik",
+          "name": "Име (по желание)",
+          "scan_interval": "Интервал за обновяване (минути)"
+        }
+      }
+    },
+    "error": {
+      "invalid_location": "Въведете валиден адрес или идентификатор на град от Sinoptik.bg."
+    },
+    "abort": {
+      "already_configured": "Това населено място вече е добавено."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Настройки на Sinoptik BG",
+        "data": {
+          "scan_interval": "Интервал за обновяване (минути)"
+        }
+      }
+    }
+  }
+}
