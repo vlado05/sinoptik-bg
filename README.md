@@ -1,22 +1,40 @@
 # Sinoptik BG for Home Assistant
 
-A custom Home Assistant integration that retrieves weather data directly from public Sinoptik.bg pages.
+Custom Home Assistant integration that reads weather information directly from the public Sinoptik.bg pages. No API key or external weather provider is required.
 
-## Planned features
+## Installation with HACS
 
-- Configurable Sinoptik location slug
-- Current weather conditions
-- Hourly and daily forecasts where available
-- Bulgarian condition translations
-- Automatic updates (default: every 10 minutes)
-- No API key or external weather service required
+1. Open **HACS** in Home Assistant.
+2. Open the three-dot menu and choose **Custom repositories**.
+3. Add `https://github.com/vlado05/sinoptik-bg`.
+4. Select **Integration** as the category and add the repository.
+5. Find **Sinoptik BG** in HACS and install it.
+6. Restart Home Assistant.
+7. Go to **Settings → Devices & Services → Add Integration**.
+8. Search for **Sinoptik BG**.
 
-## Installation
+## Location
 
-HACS installation instructions will be added after the initial integration structure is ready.
+Enter the location slug from the Sinoptik URL, without the domain.
 
-## Development
+For Plovdiv:
 
-Initial development target: Plovdiv, Bulgaria.
+```
+plovdiv-bulgaria-100728193
+```
 
-This integration is under development.
+You can also paste the full Sinoptik city URL; the integration extracts the slug.
+
+## Update interval
+
+The default refresh interval is 10 minutes. It can be changed during setup or later in the integration options. Allowed interval: 5–180 minutes.
+
+## Data
+
+The integration provides a Home Assistant weather entity with current conditions and hourly/daily forecast data where available. Additional current details are exposed as entity attributes.
+
+## Notes
+
+Sinoptik.bg does not provide a public API for this integration. The integration parses the site's HTML, so changes to the website may require parser updates.
+
+This project is independent and is not affiliated with Sinoptik.bg.
