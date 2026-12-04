@@ -1,10 +1,13 @@
 """Weather entity for Sinoptik BG."""
 from __future__ import annotations
 
-from datetime import datetime, time
+import re
+from datetime import datetime, timedelta
+
 from homeassistant.components.weather import WeatherEntity, WeatherEntityFeature
-from homeassistant.const import UnitOfLength, UnitOfPressure, UnitOfSpeed, UnitOfTemperature
+from homeassistant.const import UnitOfPressure, UnitOfSpeed, UnitOfTemperature
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 
@@ -15,8 +18,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
     _attr_has_entity_name = True
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_pressure_unit = UnitOfPressure.HPA
-    _attr_native_wind_speed_unit = UnitOfSpeed.KILOMETERS_PER_HOUR
-    _attr_native_visibility_unit = UnitOfLength.KILOMETERS
+    _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
     _attr_supported_features = (
         WeatherEntityFeature.FORECAST_HOURLY | WeatherEntityFeature.FORECAST_DAILY
     )
@@ -48,6 +50,10 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
         return self.coordinator.data.get("current", {}).get("wind_speed")
 
     @property
+    def native_apparent_temperature(self):
+        return self.coordinator.data.get("current", {}).get("feels_like")
+
+    @property
     def extra_state_attributes(self):
         current = self.coordinator.data.get("current", {})
         return {
@@ -57,40 +63,60 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             "uv_index": current.get("uv_index"),
             "cloudiness": current.get("cloudiness"),
             "precipitation_probability": current.get("precipitation_probability"),
+            "visibility": current.get("visibility"),
         }
 
     async def async_forecast_hourly(self):
-        return [_forecast_row(row, hourly=True) for row in self.coordinator.data.get("hourly", [])]
+        now = dt_util.now()
+        day = now.date()
+        previous = None
+        forecasts = []
+        for row in self.coordinator.data.get("hourly", []):
+            match = re.search(r"(?<!\d)(\d{1,2}:\d{2})(?!\d)", str(row.get("datetime", "")))
+            if not match or row.get("temperature") is None:
+                continue
+            clock = datetime.strptime(match.group(1), "%H:%M").time()
+            if previous is not None and clock < previous:
+                day += timedelta(days=1)
+            previous = clock
+            stamp = datetime.combine(day, clock, tzinfo=now.tzinfo)
+            forecasts.append({
+                "datetime": stamp.isoformat(),
+                "condition": row.get("condition"),
+                "native_temperature": row.get("temperature"),
+                "native_wind_speed": row.get("wind_speed"),
+            })
+        return forecasts
 
     async def async_forecast_daily(self):
-        return [_forecast_row(row, hourly=False) for row in self.coordinator.data.get("daily", [])]
-
-
-def _forecast_row(row, hourly):
-    """Convert parser output to Home Assistant forecast format."""
-    raw_date = row.get("datetime", "")
-    parsed = None
-    for fmt in ("%H:%M", "%d.%m", "%d.%m.%Y"):
-        try:
-            parsed = datetime.strptime(raw_date, fmt)
-            break
-        except ValueError:
-            continue
-    if parsed is None:
-        parsed = datetime.now().replace(minute=0, second=0, microsecond=0)
-    if hourly and parsed.year == 1900:
-        now = datetime.now()
-        parsed = parsed.replace(year=now.year, month=now.month, day=now.day)
-    result = {
-        "datetime": parsed,
-        "condition": row.get("condition"),
-        "temperature": row.get("temperature"),
-    }
-    if not hourly and row.get("temperature_low") is not None:
-        result["templow"] = row["temperature_low"]
-    if row.get("wind_speed") is not None:
-        result["wind_speed"] = row["wind_speed"]
-    return result
+        now = dt_util.now()
+        months = {
+            "януари": 1, "февруари": 2, "март": 3, "април": 4,
+            "май": 5, "юни": 6, "юли": 7, "август": 8,
+            "септември": 9, "октомври": 10, "ноември": 11, "декември": 12,
+        }
+        forecasts = []
+        for row in self.coordinator.data.get("daily", []):
+            match = re.search(r"(\d{1,2})\s+([а-я]+)", str(row.get("datetime", "")).lower())
+            if not match or row.get("temperature") is None:
+                continue
+            month = months.get(match.group(2))
+            if month is None:
+                continue
+            year = now.year + (1 if month < now.month - 6 else 0)
+            try:
+                stamp = datetime(year, month, int(match.group(1)), tzinfo=now.tzinfo)
+            except ValueError:
+                continue
+            forecast = {
+                "datetime": stamp.isoformat(),
+                "condition": row.get("condition"),
+                "native_temperature": row.get("temperature"),
+            }
+            if row.get("temperature_low") is not None:
+                forecast["native_templow"] = row["temperature_low"]
+            forecasts.append(forecast)
+        return forecasts
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
