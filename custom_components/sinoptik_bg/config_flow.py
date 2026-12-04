@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 from homeassistant import config_entries
@@ -47,9 +48,16 @@ class SinoptikConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 def _normalize_location(value: str) -> str | None:
     """Accept a Sinoptik city slug, not an arbitrary URL."""
-    value = value.strip().strip("/")
-    if value.startswith("https://www.sinoptik.bg/"):
-        value = value.removeprefix("https://www.sinoptik.bg/").split("/", 1)[0]
+    value = value.strip()
+    if "://" in value:
+        parsed = urlsplit(value)
+        if parsed.hostname not in ("sinoptik.bg", "www.sinoptik.bg"):
+            return None
+        value = parsed.path.strip("/").split("/", 1)[0]
+    elif value.startswith(("www.sinoptik.bg/", "sinoptik.bg/")):
+        value = value.split("/", 1)[1].split("/", 1)[0]
+    else:
+        value = value.strip("/")
     if not re.fullmatch(r"[a-z0-9-]+", value):
         return None
     return value
