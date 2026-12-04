@@ -91,22 +91,32 @@ def parse_current(soup: BeautifulSoup):
 
 
 def parse_hourly(soup: BeautifulSoup):
-    """Parse hourly forecast cards."""
+    """Parse hourly forecast cards, keeping one record per full hour."""
     result = []
+    seen_hours = set()
     for item in soup.select("#wfTabHourlyContentSlide .wfByHour"):
         raw = text(item.select_one(".wfByHourCond"))
         datetime_text = text(item.select_one(".wfByHourHour"))
-        hour_match = re.search(r"(?<!\d)(\d{1,2}):\d{2}(?!\d)", datetime_text)
-        forecast_hour = int(hour_match.group(1)) if hour_match else None
+        hour_match = re.search(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)", datetime_text)
+        if not hour_match:
+            continue
+        forecast_hour = int(hour_match.group(1))
+        forecast_minute = int(hour_match.group(2))
+        # Sinoptik also renders 15-minute detail rows after the hourly forecast.
+        if forecast_minute != 0 or forecast_hour in seen_hours:
+            continue
+        temperature = number(text(item.select_one(".wfByHourTemp")))
+        if temperature is None:
+            continue
+        seen_hours.add(forecast_hour)
         result.append({
             "datetime": datetime_text,
-            "temperature": number(text(item.select_one(".wfByHourTemp"))),
+            "temperature": temperature,
             "condition": condition_to_ha(raw, forecast_hour),
             "condition_raw": raw,
             "wind_speed": number(text(item.select_one(".wfByHourWind"))),
         })
-    return [row for row in result if row["temperature"] is not None]
-
+    return result
 
 def parse_daily(soup: BeautifulSoup):
     """Parse daily forecast cards."""
