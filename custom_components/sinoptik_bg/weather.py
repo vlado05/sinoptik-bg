@@ -35,7 +35,11 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
 
     @property
     def condition(self):
-        return self.coordinator.data.get("current", {}).get("condition")
+        current = self.coordinator.data.get("current", {})
+        raw = current.get("condition_raw", "").lower()
+        if "ясно" in raw:
+            return "sunny" if 6 <= dt_util.now().hour < 20 else "clear-night"
+        return current.get("condition")
 
     @property
     def native_pressure(self):
