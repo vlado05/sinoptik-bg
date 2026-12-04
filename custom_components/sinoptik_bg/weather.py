@@ -5,7 +5,13 @@ import re
 from datetime import datetime, timedelta
 
 from homeassistant.components.weather import WeatherEntity, WeatherEntityFeature
-from homeassistant.const import UnitOfPressure, UnitOfSpeed, UnitOfTemperature
+from homeassistant.const import (
+    UnitOfLength,
+    UnitOfPrecipitationDepth,
+    UnitOfPressure,
+    UnitOfSpeed,
+    UnitOfTemperature,
+)
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
@@ -19,6 +25,8 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_pressure_unit = UnitOfPressure.HPA
     _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
+    _attr_native_visibility_unit = UnitOfLength.KILOMETERS
+    _attr_native_precipitation_unit = UnitOfPrecipitationDepth.MILLIMETERS
     _attr_supported_features = (
         WeatherEntityFeature.FORECAST_HOURLY | WeatherEntityFeature.FORECAST_DAILY
     )
@@ -48,6 +56,18 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
     @property
     def humidity(self):
         return self.coordinator.data.get("current", {}).get("humidity")
+
+    @property
+    def cloud_coverage(self):
+        return self.coordinator.data.get("current", {}).get("cloudiness")
+
+    @property
+    def uv_index(self):
+        return self.coordinator.data.get("current", {}).get("uv_index")
+
+    @property
+    def native_visibility(self):
+        return self.coordinator.data.get("current", {}).get("visibility")
 
     @property
     def native_wind_speed(self):
@@ -85,7 +105,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             previous = clock
             stamp = datetime.combine(day, clock, tzinfo=now.tzinfo)
             forecast = {
-                "datetime": stamp.isoformat(),
+                "datetime": dt_util.as_utc(stamp).isoformat(),
                 "condition": row.get("condition"),
                 "native_temperature": row.get("temperature"),
                 "native_wind_speed": row.get("wind_speed"),
