@@ -1,48 +1,63 @@
-# Sinoptik BG for Home Assistant
+# Sinoptik BG за Home Assistant
 
-Custom Home Assistant integration that reads weather information directly from the public Sinoptik.bg pages. No API key or external weather provider is required.
+Самостоятелна потребителска интеграция за Home Assistant, която извлича метеорологични данни директно от страниците на [Sinoptik.bg](https://www.sinoptik.bg/). Не е необходим API ключ или външен доставчик на метеорологични данни.
 
-> **Development status:** This integration is under development. Do not install it in a production Home Assistant instance yet. The parser still needs to be verified against the live HTML returned to Home Assistant, and the integration needs a live Home Assistant test.
+> **Статус: тестова версия.** Основната страница и страницата с почасовата прогноза са проверени спрямо реален HTML от Sinoptik.bg. Страницата с 5-дневната прогноза и работата в реална Home Assistant инсталация все още не са потвърдени. Възможно е някои данни или прогнози да не се показват правилно.
 
-## Planned installation with HACS
+## Инсталиране чрез HACS
 
-After the first stable release is published:
+1. Отворете **HACS** в Home Assistant.
+2. Отворете менюто с трите точки и изберете **Потребителски хранилища (Custom repositories)**.
+3. Добавете адреса:
 
-1. Open **HACS** in Home Assistant.
-2. Open the three-dot menu and choose **Custom repositories**.
-3. Add `https://github.com/vlado05/sinoptik-bg`.
-4. Select **Integration** as the category and add the repository.
-5. Find **Sinoptik BG** in HACS and install it.
-6. Restart Home Assistant.
-7. Go to **Settings → Devices & Services → Add Integration**.
-8. Search for **Sinoptik BG**.
+   `https://github.com/vlado05/sinoptik-bg`
 
-## Location
+4. За категория изберете **Integration** и потвърдете.
+5. Намерете **Sinoptik BG** в HACS и изберете **Изтегляне (Download)**.
+6. Рестартирайте Home Assistant.
+7. Отворете **Настройки → Устройства и услуги → Добавяне на интеграция**.
+8. Потърсете **Sinoptik BG** и следвайте стъпките за настройка.
 
-Enter the location slug from the Sinoptik URL, without the domain.
+## Настройка на населено място
 
-For Plovdiv:
+При добавяне въведете адреса на страницата в Sinoptik.bg или нейния идентификатор (slug).
+
+Пример за Пловдив:
 
 ```
 plovdiv-bulgaria-100728193
 ```
 
-You can also paste the full Sinoptik city URL; the integration extracts the slug.
+Може да поставите и целия адрес на страницата за града — интеграцията извлича идентификатора автоматично.
 
-## Update interval
+## Интервал на обновяване
 
-The default refresh interval is 10 minutes. It can be changed during setup or later in the integration options. Allowed interval: 5–180 minutes.
+По подразбиране данните се обновяват на всеки 10 минути. Интервалът може да се промени при първоначалната настройка или по-късно от опциите на интеграцията.
 
-## Data
+Допустим интервал: от 5 до 180 минути.
 
-The integration is designed to provide a Home Assistant weather entity with current conditions and hourly/daily forecasts. Data availability depends on the fields present in the Sinoptik page and successful parsing.
+## Предоставяни данни
 
-## Validation
+Интеграцията създава метеорологична същност (weather entity) в Home Assistant и е предназначена да предоставя:
 
-GitHub Actions checks Python syntax, JSON files, and parser unit tests. These automated tests do not replace a live test against the current Sinoptik HTML and a running Home Assistant instance.
+- текущи метеорологични условия;
+- почасова прогноза;
+- дневна прогноза.
 
-## Notes
+Наличните стойности зависят от информацията, публикувана на Sinoptik.bg, и от успешното разчитане на съответната HTML страница. Тъй като версията е тестова, проверете резултатите след инсталиране.
 
-Sinoptik.bg does not provide a public API for this integration. The integration parses the site's HTML, so changes to the website may require parser updates.
+## Проверки и ограничения
 
-This project is independent and is not affiliated with Sinoptik.bg. The legacy `BG Vremeto` integration is separate and is not modified by this project.
+Автоматичните проверки в GitHub проверяват синтаксиса на Python файловете, JSON файловете и тестовете на парсера. Те не заместват проверка в работещ Home Assistant.
+
+Sinoptik.bg не предоставя публичен API за тази интеграция. Данните се извличат чрез разчитане на HTML страниците на сайта. Ако Sinoptik промени структурата им, може да е необходима актуализация на интеграцията.
+
+## Независимост от старата интеграция
+
+**Sinoptik BG е отделна интеграция** с домейн `sinoptik_bg`. Тя не заменя и не променя старата интеграция **BG Vremeto** (`bg_vremeto`). Двете интеграции са самостоятелни и могат да съществуват едновременно.
+
+## Проект
+
+Изходният код и актуализациите са в GitHub:
+
+https://github.com/vlado05/sinoptik-bg
