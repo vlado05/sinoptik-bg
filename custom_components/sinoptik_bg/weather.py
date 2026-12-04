@@ -89,6 +89,12 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
                 "condition": row.get("condition"),
                 "native_temperature": row.get("temperature"),
                 "native_wind_speed": row.get("wind_speed"),
+                "native_apparent_temperature": row.get("feels_like"),
+                "precipitation_probability": row.get("precipitation_probability"),
+                "native_precipitation": row.get("precipitation"),
+                "native_pressure": row.get("pressure"),
+                "humidity": row.get("humidity"),
+                "cloud_coverage": row.get("cloudiness"),
             })
         return forecasts
 
@@ -107,7 +113,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             month = months.get(match.group(2))
             if month is None:
                 continue
-            year = now.year + (1 if month < now.month - 6 else 0)
+            year = now.year + (1 if month < now.month else 0)
             try:
                 stamp = datetime(year, month, int(match.group(1)), tzinfo=now.tzinfo)
             except ValueError:
@@ -116,6 +122,11 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
                 "datetime": stamp.isoformat(),
                 "condition": row.get("condition"),
                 "native_temperature": row.get("temperature"),
+                "native_wind_speed": row.get("wind_speed"),
+                "precipitation_probability": row.get("precipitation_probability"),
+                "native_precipitation": row.get("precipitation"),
+                "cloud_coverage": row.get("cloudiness"),
+                "uv_index": row.get("uv_index"),
             }
             if row.get("temperature_low") is not None:
                 forecast["native_templow"] = row["temperature_low"]
