@@ -128,6 +128,7 @@ def parse_current(soup: BeautifulSoup):
         "wind_speed": _first_number(soup, [".wfCurrentWind", ".wfCurrentWindSpeed"]),
     }
     _parse_labelled_current_values(soup, data)
+    data["condition"] = condition_to_ha(data["condition_raw"])
     return {key: value for key, value in data.items() if value is not None and value != ""}
 
 
