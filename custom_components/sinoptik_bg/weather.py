@@ -84,7 +84,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
                 day += timedelta(days=1)
             previous = clock
             stamp = datetime.combine(day, clock, tzinfo=now.tzinfo)
-            forecasts.append({
+            forecast = {
                 "datetime": stamp.isoformat(),
                 "condition": row.get("condition"),
                 "native_temperature": row.get("temperature"),
@@ -95,7 +95,8 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
                 "native_pressure": row.get("pressure"),
                 "humidity": row.get("humidity"),
                 "cloud_coverage": row.get("cloudiness"),
-            })
+            }
+            forecasts.append({key: value for key, value in forecast.items() if value is not None})
         return forecasts
 
     async def async_forecast_daily(self):
@@ -130,7 +131,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             }
             if row.get("temperature_low") is not None:
                 forecast["native_templow"] = row["temperature_low"]
-            forecasts.append(forecast)
+            forecasts.append({key: value for key, value in forecast.items() if value is not None})
         return forecasts
 
 
