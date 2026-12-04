@@ -49,11 +49,22 @@ class SinoptikCoordinator(DataUpdateCoordinator):
             hourly_soup = BeautifulSoup(hourly_html, "html.parser")
             daily_soup = BeautifulSoup(daily_html, "html.parser")
             city = current_soup.select_one("h1.currentCity")
+            current = parse_current(current_soup)
+            hourly = parse_hourly(hourly_soup)
+            daily = parse_daily(daily_soup)
+            if current.get("temperature") is None:
+                raise UpdateFailed(
+                    "Sinoptik current temperature was not found; the page layout may have changed"
+                )
+            if not hourly:
+                _LOGGER.warning("Sinoptik hourly forecast was empty for %s", self.location)
+            if not daily:
+                _LOGGER.warning("Sinoptik daily forecast was empty for %s", self.location)
             return {
                 "city": city.get_text(" ", strip=True) if city else self.location,
-                "current": parse_current(current_soup),
-                "hourly": parse_hourly(hourly_soup),
-                "daily": parse_daily(daily_soup),
+                "current": current,
+                "hourly": hourly,
+                "daily": daily,
             }
         except (ClientError, TimeoutError, ValueError) as err:
             raise UpdateFailed(f"Could not retrieve Sinoptik data: {err}") from err
