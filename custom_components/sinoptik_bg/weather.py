@@ -91,3 +91,8 @@ def _forecast_row(row, hourly):
     if row.get("wind_speed") is not None:
         result["wind_speed"] = row["wind_speed"]
     return result
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    """Set up the Sinoptik weather entity."""
+    async_add_entities([SinoptikWeather(hass.data[DOMAIN][entry.entry_id], entry)])
