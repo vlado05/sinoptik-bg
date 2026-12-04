@@ -21,7 +21,6 @@ CONDITION_MAP = {
     "слаб сняг": "snowy",
     "гръмотевична буря": "lightning-rainy",
     "буря": "lightning-rainy",
-    "суета": "exceptional",
 }
 
 
@@ -79,6 +78,8 @@ def parse_current(soup: BeautifulSoup):
             data["cloudiness"] = number(value)
         elif "вероятност за валежи" in heading:
             data["precipitation_probability"] = number(value)
+        elif "видимост" in heading:
+            data["visibility"] = number(value)
     data["condition"] = condition_to_ha(data["condition_raw"])
     return {key: value for key, value in data.items() if value is not None}
 
