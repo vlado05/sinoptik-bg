@@ -1,11 +1,10 @@
+import sys
+from pathlib import Path
+
 from bs4 import BeautifulSoup
 
-from custom_components.sinoptik_bg.parser import (
-    condition_to_ha,
-    parse_current,
-    parse_daily,
-    parse_hourly,
-)
+sys.path.insert(0, str(Path(__file__).parents[1] / "custom_components" / "sinoptik_bg"))
+from parser import condition_to_ha, parse_current, parse_daily, parse_hourly
 
 
 def test_current_conditions_and_labelled_values():
