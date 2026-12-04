@@ -10,6 +10,8 @@ CONDITION_MAP = {
     "ясно": "clear-night",
     "предимно ясно": "clear-night",
     "променлива облачност": "partlycloudy",
+    "променл. облачност": "partlycloudy",
+    "предимно облачно": "cloudy",
     "частична облачност": "partlycloudy",
     "облачно": "cloudy",
     "значителна облачност": "cloudy",
@@ -29,7 +31,13 @@ def condition_to_ha(value):
     text = (value or "").strip().lower()
     for phrase, condition in sorted(CONDITION_MAP.items(), key=lambda item: -len(item[0])):
         if phrase in text:
+            if phrase in ("ясно", "предимно ясно"):
+                from datetime import datetime
+                return "sunny" if 6 <= datetime.now().hour < 20 else "clear-night"
             return condition
+    if "ясно" in text:
+        from datetime import datetime
+        return "sunny" if 6 <= datetime.now().hour < 20 else "clear-night"
     if "снеж" in text:
         return "snowy"
     if "дъжд" in text or "валеж" in text:
