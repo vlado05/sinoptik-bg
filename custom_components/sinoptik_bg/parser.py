@@ -26,18 +26,16 @@ CONDITION_MAP = {
 }
 
 
-def condition_to_ha(value):
+def condition_to_ha(value, hour=None):
     """Map Bulgarian description to a Home Assistant weather condition."""
     text = (value or "").strip().lower()
     for phrase, condition in sorted(CONDITION_MAP.items(), key=lambda item: -len(item[0])):
         if phrase in text:
             if phrase in ("ясно", "предимно ясно"):
-                from datetime import datetime
-                return "sunny" if 6 <= datetime.now().hour < 20 else "clear-night"
+                return "sunny" if hour is not None and 6 <= hour < 20 else "clear-night"
             return condition
     if "ясно" in text:
-        from datetime import datetime
-        return "sunny" if 6 <= datetime.now().hour < 20 else "clear-night"
+        return "sunny" if hour is not None and 6 <= hour < 20 else "clear-night"
     if "снеж" in text:
         return "snowy"
     if "дъжд" in text or "валеж" in text:
@@ -97,10 +95,13 @@ def parse_hourly(soup: BeautifulSoup):
     result = []
     for item in soup.select("#wfTabHourlyContentSlide .wfByHour"):
         raw = text(item.select_one(".wfByHourCond"))
+        datetime_text = text(item.select_one(".wfByHourHour"))
+        hour_match = re.search(r"(?<!\\d)(\\d{1,2}):\\d{2}(?!\\d)", datetime_text)
+        forecast_hour = int(hour_match.group(1)) if hour_match else None
         result.append({
-            "datetime": text(item.select_one(".wfByHourHour")),
+            "datetime": datetime_text,
             "temperature": number(text(item.select_one(".wfByHourTemp"))),
-            "condition": condition_to_ha(raw),
+            "condition": condition_to_ha(raw, forecast_hour),
             "condition_raw": raw,
             "wind_speed": number(text(item.select_one(".wfByHourWind"))),
         })
@@ -115,7 +116,7 @@ def parse_daily(soup: BeautifulSoup):
         temps = re.findall(r"-?\d+(?:[,.]\d+)?", text(item.select_one(".wf5dayRightTemp")))
         result.append({
             "datetime": text(item.select_one(".wf5dayRightDay")),
-            "condition": condition_to_ha(raw),
+            "condition": condition_to_ha(raw, 12),
             "condition_raw": raw,
             "temperature_low": float(temps[0].replace(",", ".")) if temps else None,
             "temperature": float(temps[1].replace(",", ".")) if len(temps) > 1 else (float(temps[0].replace(",", ".")) if temps else None),
