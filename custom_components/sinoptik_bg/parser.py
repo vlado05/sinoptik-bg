@@ -96,7 +96,7 @@ def parse_hourly(soup: BeautifulSoup):
     for item in soup.select("#wfTabHourlyContentSlide .wfByHour"):
         raw = text(item.select_one(".wfByHourCond"))
         datetime_text = text(item.select_one(".wfByHourHour"))
-        hour_match = re.search(r"(?<!\\d)(\\d{1,2}):\\d{2}(?!\\d)", datetime_text)
+        hour_match = re.search(r"(?<!\d)(\d{1,2}):\d{2}(?!\d)", datetime_text)
         forecast_hour = int(hour_match.group(1)) if hour_match else None
         result.append({
             "datetime": datetime_text,
