@@ -15,8 +15,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Install test dependencies
+        run: python -m pip install beautifulsoup4 pytest
       - name: Check Python syntax
-        run: python -m compileall -q custom_components
+        run: python -m compileall -q custom_components tests
+      - name: Run parser tests
+        run: python -m pytest -q
       - name: Validate JSON files
         run: |
           python -m json.tool hacs.json >/dev/null
