@@ -105,5 +105,29 @@ def test_daily_fallback_parses_cards_with_changed_class_names():
     assert result[0]["uv_index"] == 1
 
 
+
+def test_daily_forecast_from_day_links_without_known_classes():
+    soup = BeautifulSoup("""
+    <div>
+      <a href="#day1">Събота 5 декември -5°3° Предимно облачно
+        3 m/s лек полъх 11% 0.4 mm 0% 87% 1 - нисък
+      </a>
+      <a href="#day2">Неделя 6 декември -3°3° Предимно слънчево
+        4 m/s слаб 20% 0.3 mm 0% 41% 1 - нисък
+      </a>
+    </div>
+    """, "html.parser")
+    result = parse_daily(soup)
+    assert len(result) == 2
+    assert result[0]["temperature_low"] == -5
+    assert result[0]["temperature"] == 3
+    assert result[0]["condition"] == "cloudy"
+    assert result[0]["wind_speed"] == 3
+    assert result[0]["precipitation_probability"] == 11
+    assert result[0]["precipitation"] == 0.4
+    assert result[0]["cloudiness"] == 87
+    assert result[0]["uv_index"] == 1
+
+
 def test_thunderstorms_are_not_downgraded_to_rain():
     assert condition_to_ha("Облачно, дъжд с гръмотевици", 15) == "lightning-rainy"
