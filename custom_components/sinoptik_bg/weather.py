@@ -94,6 +94,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             "cloudiness": current.get("cloudiness"),
             "precipitation_probability": current.get("precipitation_probability"),
             "visibility": self._rounded(current.get("visibility")),
+            "wind_direction": current.get("wind_direction"),
         }
 
     async def async_forecast_hourly(self):
