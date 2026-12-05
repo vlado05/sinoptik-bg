@@ -174,6 +174,73 @@ def parse_hourly(soup: BeautifulSoup):
 def parse_daily(soup: BeautifulSoup):
     """Parse daily forecast cards, tolerating Sinoptik markup variations."""
     result = []
+
+    # Parse the individual day links first. The /5-days page can contain
+    # a broad wrapper matching legacy selectors; parsing that wrapper as one
+    # forecast row can prevent the per-day fallback from running.
+    linked_days = []
+    weekday_pattern = (
+        r"(?:Понеделник|Вторник|Сряда|Четвъртък|Петък|Събота|Неделя)"
+        r"\\s+\\d{1,2}\\s+[а-яА-Я]+"
+    )
+    seen_link_dates = set()
+    for link in soup.find_all("a"):
+        row_text = text(link)
+        date_match = re.search(weekday_pattern, row_text, re.IGNORECASE)
+        if not date_match:
+            continue
+        temp_matches = re.findall(
+            r"([−-]?\\s*\\d+(?:[,.]\\d+)?)\\s*°",
+            row_text.replace("\\u2212", "-")
+        )
+        if len(temp_matches) < 2:
+            continue
+        values = [number(value.replace(" ", "")) for value in temp_matches[:2]]
+        if any(value is None for value in values):
+            continue
+        date_text = date_match.group(0)
+        if date_text in seen_link_dates:
+            continue
+        seen_link_dates.add(date_text)
+
+        raw = ""
+        icon = link.find("img")
+        if icon:
+            raw = icon.get("alt") or icon.get("title") or ""
+        if not raw:
+            lowered = row_text.lower()
+            for phrase in sorted(CONDITION_MAP, key=len, reverse=True):
+                if phrase in lowered:
+                    raw = phrase
+                    break
+
+        wind_match = re.search(r"(\\d+(?:[,.]\\d+)?)\\s*m/s", row_text, re.I)
+        mm_match = re.search(r"(\\d+(?:[,.]\\d+)?)\\s*mm", row_text, re.I)
+        percentages = [
+            number(value) for value in re.findall(r"(\\d+(?:[,.]\\d+)?)\\s*%", row_text)
+        ]
+        percentages = [value for value in percentages if value is not None]
+        uv_match = re.search(
+            r"(\\d+)\\s*[-–]\\s*(?:нисък|умерен|висок|много висок)",
+            row_text, re.I
+        )
+        linked_days.append({
+            "datetime": date_text,
+            "condition": condition_to_ha(raw, 12),
+            "condition_raw": raw,
+            "temperature_low": values[0],
+            "temperature": values[1],
+            "wind_speed": number(wind_match.group(1)) if wind_match else None,
+            "precipitation_probability": percentages[0] if percentages else None,
+            "precipitation": number(mm_match.group(1)) if mm_match else None,
+            "cloudiness": percentages[2] if len(percentages) >= 3 else None,
+            "uv_index": number(uv_match.group(1)) if uv_match else None,
+        })
+    if linked_days:
+        return [
+            {key: value for key, value in row.items() if value is not None and value != ""}
+            for row in linked_days
+        ]
     items = soup.select(
         ".wf5dayRight, .wf5dayRightContent, "
         "a[href*='/5-days/'], a[href*='/5days/']"
