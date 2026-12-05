@@ -93,6 +93,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             "uv_index": current.get("uv_index"),
             "cloudiness": current.get("cloudiness"),
             "precipitation_probability": current.get("precipitation_probability"),
+            "precipitation": current.get("precipitation"),
             "visibility": self._rounded(current.get("visibility")),
             "wind_direction": current.get("wind_direction"),
         }
