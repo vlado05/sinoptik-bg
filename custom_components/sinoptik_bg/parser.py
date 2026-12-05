@@ -121,11 +121,16 @@ def parse_current(soup: BeautifulSoup):
         if icon:
             condition_raw = icon.get("alt") or icon.get("title") or ""
 
+    wind_node = soup.select_one(".wfCurrentWindContainer .wfCurrentWind")
+    wind_title = wind_node.get("title", "") if wind_node else ""
+    wind_direction = wind_title.split(",", 1)[0].strip() or None
+
     data = {
         "temperature": _first_number(soup, [".wfCurrentTemp", ".wfCurrentTemperature", ".wfCurrentDegree"]),
         "condition_raw": condition_raw,
         "feels_like": _first_number(soup, [".wfCurrentFeelTemp span", ".wfCurrentFeelTemp", ".wfCurrentFeelsLike"]),
         "wind_speed": _first_number(soup, [".wfCurrentWind", ".wfCurrentWindSpeed"]),
+        "wind_direction": wind_direction,
     }
     _parse_labelled_current_values(soup, data)
     data["condition"] = condition_to_ha(data["condition_raw"])
