@@ -87,10 +87,17 @@ def _first_number(node, selectors):
 
 
 def _parse_labelled_current_values(soup, data):
-    """Read current values from labelled information rows."""
-    for wrapper in soup.select(".wfCurrentWrapper, .wfCurrentInfoItem, .wfCurrentDetailsItem"):
+    """Read current values from labelled rows and their parallel value list."""
+    wrappers = soup.select(".wfCurrentWrapper, .wfCurrentInfoItem, .wfCurrentDetailsItem")
+    separate_values = soup.select(".wfNonCurrentValue")
+
+    for index, wrapper in enumerate(wrappers):
         heading = _first_text(wrapper, [".wfCurrentHeading", ".wfCurrentTitle", ".wfCurrentName", "strong", "b"]).lower()
-        value = _first_text(wrapper, [".wfCurrentValue", ".wfCurrentData", ".wfCurrentText", "span"])
+        value = _first_text(wrapper, [".wfCurrentValue", ".wfCurrentData", ".wfCurrentText"])
+        # Some Sinoptik pages render the labels and values in separate,
+        # parallel lists. In that layout the current-value spans are empty.
+        if not value and index < len(separate_values):
+            value = text(separate_values[index])
         parsed = number(value)
         if not heading or parsed is None:
             continue
@@ -104,6 +111,8 @@ def _parse_labelled_current_values(soup, data):
             data["cloudiness"] = parsed
         elif "вероятност за валеж" in heading:
             data["precipitation_probability"] = parsed
+        elif "вероятност за буря" in heading:
+            data["storm_probability"] = parsed
         elif "количество валеж" in heading:
             data["precipitation"] = parsed
         elif "видимост" in heading:
