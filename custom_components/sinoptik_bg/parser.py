@@ -172,26 +172,128 @@ def parse_hourly(soup: BeautifulSoup):
 
 
 def parse_daily(soup: BeautifulSoup):
-    """Parse daily forecast cards."""
+    """Parse daily forecast cards, tolerating Sinoptik markup variations."""
     result = []
-    for item in soup.select(".wf5dayRight"):
-        raw = _first_text(item, [".wf5dayRightCond", ".wf5dayRightCondition"])
+    items = soup.select(
+        ".wf5dayRight, .wf5dayRightContent, "
+        "a[href*='/5-days/'], a[href*='/5days/']"
+    )
+    seen = set()
+
+    for item in items:
+        # Prefer the legacy named fields, but also accept renamed wf5day fields.
+        def field_text(*selectors):
+            value = _first_text(item, list(selectors))
+            if value:
+                return value
+            for node in item.find_all(True):
+                classes = " ".join(node.get("class", []))
+                if any(token.lower() in classes.lower() for token in selectors):
+                    value = text(node)
+                    if value:
+                        return value
+            return ""
+
+        date_text = field_text(
+            ".wf5dayRightDay", ".wf5dayRightDate",
+            "wf5dayDay", "wf5dayDate", "Day", "Date"
+        )
+        temp_text = field_text(
+            ".wf5dayRightTemp", "wf5dayTemp", "Temperature"
+        )
+        raw = field_text(
+            ".wf5dayRightCond", ".wf5dayRightCondition",
+            "wf5dayCond", "wf5dayCondition", "Condition"
+        )
         if not raw:
             icon = item.select_one("img")
             raw = (icon.get("alt") or icon.get("title") or "") if icon else ""
-        date_text = _first_text(item, [".wf5dayRightDay", ".wf5dayRightDate"])
-        temps = re.findall(r"-?\d+(?:[,.]\d+)?", _first_text(item, [".wf5dayRightTemp"]))
+
+        # Generic fallback for cards whose class names have changed.
+        all_text = text(item)
+        if not date_text:
+            date_match = re.search(
+                r"(Понеделник|Вторник|Сряда|Четвъртък|Петък|Събота|Неделя)"
+                r"\s+\d{1,2}\s+[а-яА-Я]+(?:\s+\d{4})?",
+                all_text, re.IGNORECASE
+            )
+            date_text = date_match.group(0) if date_match else ""
+
+        temp_source = temp_text or all_text
+        temps = re.findall(
+            r"(?<!\d)[−-]?\s*\d+(?:[,.]\d+)?\s*°",
+            temp_source.replace("\u2212", "-")
+        )
+        temp_values = [
+            number(value.replace("°", "").replace(" ", ""))
+            for value in temps
+        ]
+        temp_values = [value for value in temp_values if value is not None]
+
+        if not temp_values:
+            continue
+
+        # Do not duplicate a card when it matches more than one selector.
+        key = date_text or f"{temp_values[0]}:{temp_values[-1]}:{raw}"
+        if key in seen:
+            continue
+        seen.add(key)
+
+        def field_number(*selectors):
+            return _first_number(item, list(selectors))
+
+        wind = field_number(".wf5dayRightWind", "wf5dayWind", "Wind")
+        rain_probability = field_number(
+            ".wf5dayRightRainValue", ".wf5dayRightRain",
+            "wf5dayRainValue", "RainValue"
+        )
+        precipitation = field_number(
+            ".wf5dayRightRainAmount", "wf5dayRainAmount", "RainAmount"
+        )
+        cloudiness = field_number(
+            ".wf5dayRightCloudinessValue", ".wf5dayRightCloudiness",
+            "wf5dayCloudinessValue", "CloudinessValue"
+        )
+        uv_index = field_number(
+            ".wf5dayRightUvValue", ".wf5dayRightUv",
+            "wf5dayUvValue", "UvValue"
+        )
+
+        # Extract common measurements from the card's text if class selectors
+        # are unavailable in the current Sinoptik page version.
+        if wind is None:
+            match = re.search(r"(\d+(?:[,.]\d+)?)\s*m/s", all_text, re.I)
+            wind = number(match.group(1)) if match else None
+        percentages = [
+            number(value) for value in re.findall(r"(\d+(?:[,.]\d+)?)\s*%", all_text)
+        ]
+        percentages = [value for value in percentages if value is not None]
+        if rain_probability is None and percentages:
+            rain_probability = percentages[0]
+        if cloudiness is None and len(percentages) >= 3:
+            cloudiness = percentages[2]
+        if uv_index is None:
+            uv_match = re.search(r"(\d+)\s*[-–]\s*(?:нисък|умерен|висок|много висок)", all_text, re.I)
+            uv_index = number(uv_match.group(1)) if uv_match else None
+        if precipitation is None:
+            mm_match = re.search(r"(\d+(?:[,.]\d+)?)\s*mm", all_text, re.I)
+            precipitation = number(mm_match.group(1)) if mm_match else None
+
         row = {
             "datetime": date_text,
             "condition": condition_to_ha(raw, 12),
             "condition_raw": raw,
-            "temperature_low": float(temps[0].replace(",", ".")) if temps else None,
-            "temperature": float(temps[1].replace(",", ".")) if len(temps) > 1 else (float(temps[0].replace(",", ".")) if temps else None),
-            "wind_speed": _first_number(item, [".wf5dayRightWind"]),
-            "precipitation_probability": _first_number(item, [".wf5dayRightRainValue", ".wf5dayRightRain"]),
-            "precipitation": _first_number(item, [".wf5dayRightRainAmount"]),
-            "cloudiness": _first_number(item, [".wf5dayRightCloudinessValue", ".wf5dayRightCloudiness"]),
-            "uv_index": _first_number(item, [".wf5dayRightUvValue", ".wf5dayRightUv"]),
+            "temperature_low": temp_values[0],
+            "temperature": temp_values[1] if len(temp_values) > 1 else temp_values[0],
+            "wind_speed": wind,
+            "precipitation_probability": rain_probability,
+            "precipitation": precipitation,
+            "cloudiness": cloudiness,
+            "uv_index": uv_index,
         }
-        result.append({key: value for key, value in row.items() if value is not None and value != ""})
-    return [row for row in result if row.get("temperature") is not None]
+        result.append({
+            key: value for key, value in row.items()
+            if value is not None and value != ""
+        })
+
+    return result
