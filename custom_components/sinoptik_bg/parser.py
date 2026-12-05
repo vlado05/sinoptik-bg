@@ -181,7 +181,7 @@ def parse_daily(soup: BeautifulSoup):
     linked_days = []
     weekday_pattern = (
         r"(?:Понеделник|Вторник|Сряда|Четвъртък|Петък|Събота|Неделя)"
-        r"\\s+\\d{1,2}\\s+[а-яА-Я]+"
+        r"\s+\d{1,2}\s+[а-яА-Я]+"
     )
     seen_link_dates = set()
     for link in soup.find_all("a"):
@@ -190,8 +190,8 @@ def parse_daily(soup: BeautifulSoup):
         if not date_match:
             continue
         temp_matches = re.findall(
-            r"([−-]?\\s*\\d+(?:[,.]\\d+)?)\\s*°",
-            row_text.replace("\\u2212", "-")
+            r"([−-]?\s*\d+(?:[,.]\d+)?)\s*°",
+            row_text.replace("\u2212", "-")
         )
         if len(temp_matches) < 2:
             continue
@@ -214,14 +214,14 @@ def parse_daily(soup: BeautifulSoup):
                     raw = phrase
                     break
 
-        wind_match = re.search(r"(\\d+(?:[,.]\\d+)?)\\s*m/s", row_text, re.I)
-        mm_match = re.search(r"(\\d+(?:[,.]\\d+)?)\\s*mm", row_text, re.I)
+        wind_match = re.search(r"(\d+(?:[,.]\d+)?)\s*m/s", row_text, re.I)
+        mm_match = re.search(r"(\d+(?:[,.]\d+)?)\s*mm", row_text, re.I)
         percentages = [
-            number(value) for value in re.findall(r"(\\d+(?:[,.]\\d+)?)\\s*%", row_text)
+            number(value) for value in re.findall(r"(\d+(?:[,.]\d+)?)\s*%", row_text)
         ]
         percentages = [value for value in percentages if value is not None]
         uv_match = re.search(
-            r"(\\d+)\\s*[-–]\\s*(?:нисък|умерен|висок|много висок)",
+            r"(\d+)\s*[-–]\s*(?:нисък|умерен|висок|много висок)",
             row_text, re.I
         )
         linked_days.append({
