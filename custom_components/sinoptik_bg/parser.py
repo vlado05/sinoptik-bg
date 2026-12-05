@@ -240,7 +240,17 @@ def parse_daily(soup: BeautifulSoup):
         seen.add(key)
 
         def field_number(*selectors):
-            return _first_number(item, list(selectors))
+            value = _first_number(item, list(selectors))
+            if value is not None:
+                return value
+            tokens = [selector.lstrip(".").lower() for selector in selectors]
+            for node in item.find_all(True):
+                classes = " ".join(node.get("class", [])).lower()
+                if any(token in classes for token in tokens):
+                    value = number(text(node))
+                    if value is not None:
+                        return value
+            return None
 
         wind = field_number(".wf5dayRightWind", "wf5dayWind", "Wind")
         rain_probability = field_number(
