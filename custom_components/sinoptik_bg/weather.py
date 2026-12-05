@@ -24,7 +24,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
     _attr_has_entity_name = False
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_pressure_unit = UnitOfPressure.HPA
-    _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
+    _attr_native_wind_speed_unit = UnitOfSpeed.KILOMETERS_PER_HOUR
     _attr_native_visibility_unit = UnitOfLength.KILOMETERS
     _attr_native_precipitation_unit = UnitOfPrecipitationDepth.MILLIMETERS
     _attr_supported_features = (
@@ -49,13 +49,18 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             return "sunny" if 6 <= dt_util.now().hour < 20 else "clear-night"
         return current.get("condition")
 
+    @staticmethod
+    def _rounded(value):
+        """Return a whole-number value while preserving missing data."""
+        return round(value) if value is not None else None
+
     @property
     def native_pressure(self):
-        return self.coordinator.data.get("current", {}).get("pressure")
+        return self._rounded(self.coordinator.data.get("current", {}).get("pressure"))
 
     @property
     def humidity(self):
-        return self.coordinator.data.get("current", {}).get("humidity")
+        return self._rounded(self.coordinator.data.get("current", {}).get("humidity"))
 
     @property
     def cloud_coverage(self):
@@ -67,11 +72,12 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
 
     @property
     def native_visibility(self):
-        return self.coordinator.data.get("current", {}).get("visibility")
+        return self._rounded(self.coordinator.data.get("current", {}).get("visibility"))
 
     @property
     def native_wind_speed(self):
-        return self.coordinator.data.get("current", {}).get("wind_speed")
+        speed = self.coordinator.data.get("current", {}).get("wind_speed")
+        return self._rounded(speed * 3.6) if speed is not None else None
 
     @property
     def native_apparent_temperature(self):
@@ -87,7 +93,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
             "uv_index": current.get("uv_index"),
             "cloudiness": current.get("cloudiness"),
             "precipitation_probability": current.get("precipitation_probability"),
-            "visibility": current.get("visibility"),
+            "visibility": self._rounded(current.get("visibility")),
         }
 
     async def async_forecast_hourly(self):
@@ -108,12 +114,12 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
                 "datetime": dt_util.as_utc(stamp).isoformat(),
                 "condition": row.get("condition"),
                 "native_temperature": row.get("temperature"),
-                "native_wind_speed": row.get("wind_speed"),
+                "native_wind_speed": self._rounded(row["wind_speed"] * 3.6) if row.get("wind_speed") is not None else None,
                 "native_apparent_temperature": row.get("feels_like"),
                 "precipitation_probability": row.get("precipitation_probability"),
                 "native_precipitation": row.get("precipitation"),
-                "native_pressure": row.get("pressure"),
-                "humidity": row.get("humidity"),
+                "native_pressure": self._rounded(row.get("pressure")),
+                "humidity": self._rounded(row.get("humidity")),
                 "cloud_coverage": row.get("cloudiness"),
             }
             forecasts.append({key: value for key, value in forecast.items() if value is not None})
