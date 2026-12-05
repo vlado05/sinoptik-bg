@@ -149,7 +149,7 @@ class SinoptikWeather(CoordinatorEntity, WeatherEntity):
                 "datetime": stamp.isoformat(),
                 "condition": row.get("condition"),
                 "native_temperature": row.get("temperature"),
-                "native_wind_speed": row.get("wind_speed"),
+                "native_wind_speed": self._rounded(row["wind_speed"] * 3.6) if row.get("wind_speed") is not None else None,
                 "precipitation_probability": row.get("precipitation_probability"),
                 "native_precipitation": row.get("precipitation"),
                 "cloud_coverage": row.get("cloudiness"),
