@@ -233,7 +233,7 @@ def parse_daily(soup: BeautifulSoup):
             "wind_speed": number(wind_match.group(1)) if wind_match else None,
             "precipitation_probability": percentages[0] if percentages else None,
             "precipitation": number(mm_match.group(1)) if mm_match else None,
-            "cloudiness": percentages[2] if len(percentages) >= 3 else None,
+            "cloudiness": percentages[2] if len(percentages) >= 3 else (percentages[1] if len(percentages) >= 2 else None),
             "uv_index": number(uv_match.group(1)) if uv_match else None,
         })
     if linked_days:
