@@ -131,3 +131,39 @@ def test_daily_forecast_from_day_links_without_known_classes():
 
 def test_thunderstorms_are_not_downgraded_to_rain():
     assert condition_to_ha("Облачно, дъжд с гръмотевици", 15) == "lightning-rainy"
+
+
+def test_current_values_from_parallel_sinoptik_value_list():
+    soup = BeautifulSoup("""
+    <div class="wfCurrentWrapper">
+      <span class="wfCurrentHeading">Вероятност за валежи:</span>
+      <span class="wfCurrentValue">&nbsp;</span>
+    </div>
+    <div class="wfCurrentWrapper">
+      <span class="wfCurrentHeading">Количество валежи:</span>
+      <span class="wfCurrentValue">&nbsp;</span>
+    </div>
+    <div class="wfCurrentWrapper">
+      <span class="wfCurrentHeading">Вероятност за буря:</span>
+      <span class="wfCurrentValue">&nbsp;</span>
+    </div>
+    <div class="wfCurrentWrapper">
+      <span class="wfCurrentHeading">Облачност:</span>
+      <span class="wfCurrentValue"></span>
+    </div>
+    <div class="wfCurrentWrapper">
+      <span class="wfCurrentHeading">UV индекс:</span>
+      <span class="wfCurrentValue">&nbsp;</span>
+    </div>
+    <span class="wfNonCurrentValue">2%</span>
+    <span class="wfNonCurrentValue">0.0 mm</span>
+    <span class="wfNonCurrentValue">0%</span>
+    <span class="wfNonCurrentValue">60%</span>
+    <span class="wfNonCurrentValue"><span>2 <span>- нисък</span></span></span>
+    """, "html.parser")
+    result = parse_current(soup)
+    assert result["precipitation_probability"] == 2
+    assert result["precipitation"] == 0
+    assert result["storm_probability"] == 0
+    assert result["cloudiness"] == 60
+    assert result["uv_index"] == 2
