@@ -306,4 +306,61 @@ def parse_daily(soup: BeautifulSoup):
             if value is not None and value != ""
         })
 
+    # Current Sinoptik markup also exposes each forecast day as a link.
+    # Link class names and URL patterns change, so identify these rows by
+    # their Bulgarian weekday/date and the two temperature values instead.
+    if not result:
+        weekday_pattern = (
+            r"(?:Понеделник|Вторник|Сряда|Четвъртък|Петък|Събота|Неделя)"
+            r"\s+\d{1,2}\s+[а-яА-Я]+"
+        )
+        for link in soup.find_all("a"):
+            row_text = text(link)
+            date_match = re.search(weekday_pattern, row_text, re.IGNORECASE)
+            if not date_match:
+                continue
+            temp_matches = re.findall(
+                r"([−-]?\s*\d+(?:[,.]\d+)?)\s*°",
+                row_text.replace("\u2212", "-")
+            )
+            if len(temp_matches) < 2:
+                continue
+            values = [number(value.replace(" ", "")) for value in temp_matches[:2]]
+            if any(value is None for value in values):
+                continue
+            raw = ""
+            icon = link.find("img")
+            if icon:
+                raw = icon.get("alt") or icon.get("title") or ""
+            if not raw:
+                for phrase in sorted(CONDITION_MAP, key=len, reverse=True):
+                    if phrase in row_text.lower():
+                        raw = phrase
+                        break
+            wind_match = re.search(r"(\d+(?:[,.]\d+)?)\s*m/s", row_text, re.I)
+            mm_match = re.search(r"(\d+(?:[,.]\d+)?)\s*mm", row_text, re.I)
+            percent_values = [
+                number(value) for value in re.findall(r"(\d+(?:[,.]\d+)?)\s*%", row_text)
+            ]
+            percent_values = [value for value in percent_values if value is not None]
+            uv_match = re.search(
+                r"(\d+)\s*[-–]\s*(?:нисък|умерен|висок|много висок)",
+                row_text, re.I
+            )
+            result.append({
+                "datetime": date_match.group(0),
+                "condition": condition_to_ha(raw, 12),
+                "condition_raw": raw,
+                "temperature_low": values[0],
+                "temperature": values[1],
+                "wind_speed": number(wind_match.group(1)) if wind_match else None,
+                "precipitation_probability": percent_values[0] if percent_values else None,
+                "precipitation": number(mm_match.group(1)) if mm_match else None,
+                "cloudiness": percent_values[2] if len(percent_values) >= 3 else None,
+                "uv_index": number(uv_match.group(1)) if uv_match else None,
+            })
+        result = [
+            {key: value for key, value in row.items() if value is not None and value != ""}
+            for row in result
+        ]
     return result
