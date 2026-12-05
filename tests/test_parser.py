@@ -80,5 +80,30 @@ def test_daily_min_max_and_condition():
     assert result[0]["uv_index"] == 1
 
 
+
+def test_daily_fallback_parses_cards_with_changed_class_names():
+    soup = BeautifulSoup("""
+    <a href="/plovdiv-bulgaria-100728193/5-days/1" class="forecast-card">
+      <span class="forecastDay">Събота 5 декември</span>
+      <span class="forecastTemp">-4° | 3°</span>
+      <img alt="Предимно облачно" />
+      <span class="forecastWind">3 m/s</span>
+      <span class="forecastRainValue">3%</span>
+      <span class="forecastCloudinessValue">82%</span>
+      <span class="forecastUvValue">1 - нисък</span>
+    </a>
+    """, "html.parser")
+    result = parse_daily(soup)
+    assert len(result) == 1
+    assert result[0]["datetime"] == "Събота 5 декември"
+    assert result[0]["temperature_low"] == -4
+    assert result[0]["temperature"] == 3
+    assert result[0]["condition"] == "cloudy"
+    assert result[0]["wind_speed"] == 3
+    assert result[0]["precipitation_probability"] == 3
+    assert result[0]["cloudiness"] == 82
+    assert result[0]["uv_index"] == 1
+
+
 def test_thunderstorms_are_not_downgraded_to_rain():
     assert condition_to_ha("Облачно, дъжд с гръмотевици", 15) == "lightning-rainy"
